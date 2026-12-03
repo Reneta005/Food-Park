@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6B1E2A">
+<title>Mess Tokens</title>
+<style>
+  :root{--maroon:#6B1E2A;--maroon-d:#4A1219;--maroon-l:#8E3442;--cream:#FBF5E9;--cream-d:#F1E6CF;--ink:#2B1417;--muted:#8a6f6a;--danger:#A3282F}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+  button,input,select{font:inherit}
+  button{cursor:pointer;border:none;background:none;color:inherit}
+  input,select{width:100%;padding:12px 13px;border-radius:12px;border:1.5px solid var(--cream-d);background:#fffdf7;outline:none;color:var(--ink)}
+  input:focus,select:focus{border-color:var(--maroon-l)}
+
+  header{position:sticky;top:0;z-index:20;background:var(--maroon);color:var(--cream);display:flex;align-items:center;gap:12px;padding:12px 14px}
+  .burger{width:42px;height:42px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border-radius:10px;flex:none}
+  .burger span{display:block;width:22px;height:2.5px;background:var(--cream);border-radius:2px}
+  header h1{font-size:18px;font-weight:700}
+  header .mon{margin-left:auto;font-size:12px;background:rgba(255,255,255,.15);padding:6px 10px;border-radius:20px;white-space:nowrap}
+
+  .mealbar{display:flex;gap:6px;padding:10px 12px;background:var(--maroon-d);position:sticky;top:60px;z-index:19;overflow-x:auto}
+  .mealbar button{flex:1;min-width:64px;padding:9px 4px;border-radius:20px;font-size:13px;color:var(--cream);background:rgba(255,255,255,.1);white-space:nowrap}
+  .mealbar button.on{background:var(--cream);color:var(--maroon);font-weight:700}
+  .mealbar button.auto{flex:0 0 auto;font-size:12px;border:1px solid rgba(255,255,255,.4)}
+  .mealbar button.auto.on{background:var(--maroon-l);color:var(--cream);border-color:transparent}
+  .mealinfo{font-size:12px;color:var(--muted);padding:8px 16px 0}
+
+  main{padding:14px 14px 20px}
+  .view{display:none}
+  .view.active{display:block}
+  h2.sec{font-size:16px;color:var(--maroon);margin:6px 0 10px}
+  .card{background:#fffdf7;border:1px solid var(--cream-d);border-radius:14px;padding:14px;margin-bottom:12px}
+  .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+  .search{margin-bottom:12px}
+  .search input{padding-left:14px;border-radius:14px}
+  .row{display:flex;gap:8px;align-items:center}
+  .row>input{flex:1}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:#fffdf7;border:1px solid var(--cream-d);border-radius:12px;padding:12px 13px;margin-bottom:8px;text-align:left;font-size:14px}
+  .item:active{background:var(--cream-d)}
+  .item .p{font-weight:700;color:var(--maroon);white-space:nowrap}
+  .item small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .btn{background:var(--maroon);color:var(--cream);padding:12px 14px;border-radius:12px;font-weight:600;text-align:center;font-size:14px}
+  .btn:active{background:var(--maroon-d)}
+  .btn.ghost{background:transparent;color:var(--maroon);border:1.5px solid var(--maroon)}
+  .btn.danger{background:var(--danger)}
+  .btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
+  .btn.block{display:block;width:100%}
+  .btn.qty{padding:4px 11px;font-size:16px;border-radius:9px}
+  .empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+  .checks{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+  .checks label{font-size:13px;display:flex;gap:6px;align-items:center;background:var(--cream-d);padding:7px 10px;border-radius:20px}
+  .total{display:flex;justify-content:space-between;font-size:17px;font-weight:700;color:var(--maroon);padding:12px 0;border-top:1.5px dashed var(--cream-d);margin-top:6px}
+  .day{margin-bottom:14px}
+  .day h3{font-size:14px;color:var(--maroon);display:flex;justify-content:space-between;border-bottom:1px solid var(--cream-d);padding-bottom:6px;margin-bottom:6px}
+  .line{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;gap:8px}
+  .line small{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ph{background:#fffdf7;border:1px solid var(--cream-d);border-radius:12px;overflow:hidden}
+  .ph img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+  .ph div{padding:7px 8px;font-size:11px;color:var(--muted)}
+  .upload{display:block;border:2px dashed var(--maroon-l);border-radius:14px;padding:18px;text-align:center;color:var(--maroon);font-weight:600;margin-bottom:12px;background:#fffdf7}
+  .upload input{display:none}
+
+  /* Sidebar */
+  .scrim{position:fixed;inset:0;background:rgba(43,20,23,.45);opacity:0;pointer-events:none;transition:.25s;z-index:40}
+  .scrim.show{opacity:1;pointer-events:auto}
+  aside{position:fixed;top:0;left:0;bottom:0;width:270px;max-width:84vw;background:var(--cream);z-index:50;transform:translateX(-100%);transition:.25s;padding:18px 14px;box-shadow:4px 0 18px rgba(0,0,0,.2);overflow-y:auto}
+  aside.open{transform:none}
+  aside h2{font-size:11px;color:var(--maroon);text-transform:uppercase;letter-spacing:1px;margin:14px 8px 8px}
+  .nav{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;border-radius:12px;margin-bottom:4px;font-size:15px;text-align:left}
+  .nav small{color:var(--muted);font-size:12px}
+  .nav.on{background:var(--maroon);color:var(--cream)}
+  .nav.on small{color:var(--cream-d)}
+
+  /* Token bar */
+  .tokenbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--maroon);color:var(--cream);z-index:30;padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(74,18,25,.3)}
+  .tokenbar .top{display:flex;justify-content:space-between;font-size:12px;opacity:.85;margin-bottom:4px}
+  .tokenbar .big{font-size:22px;font-weight:700;margin-bottom:6px}
+  .tokenbar .big small{font-size:12px;font-weight:400;opacity:.8;margin-left:6px}
+  .meter{height:6px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--cream);transition:width .3s}
+  .tokenbar.low .big{color:#F6C27A}
+
+  /* Modals */
+  .modal{position:fixed;inset:0;background:rgba(43,20,23,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .modal.show{display:flex}
+  .sheet{background:var(--cream);width:100%;max-width:420px;border-radius:18px;padding:20px}
+  .sheet h3{color:var(--maroon);margin-bottom:10px;font-size:17px}
+  .sheet .price{font-size:30px;font-weight:700;color:var(--maroon);margin:8px 0}
+  .sheet p{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px}
+  .toast{position:fixed;left:50%;top:150px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:70;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  .field{margin-bottom:10px}
+  .field span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="burger" id="menuBtn" aria-label="Menu"><span></span><span></span><span></span></button>
+  <h1 id="title">Mess Menu</h1>
+  <div class="mon" id="monTag"></div>
+</header>
+
+<div class="mealbar" id="mealbar"></div>
+<div class="mealinfo" id="mealInfo"></div>
+
+<main>
+  <!-- MENU -->
+  <section class="view active" id="v-menu">
+    <div class="search"><input id="menuQ" type="search" placeholder="Search items in this meal" autocomplete="off"></div>
+    <div id="menuList"></div>
+  </section>
+
+  <!-- ESTIMATE -->
+  <section class="view" id="v-estimate">
+    <div class="search"><input id="estQ" type="search" placeholder="Search any menu item" autocomplete="off"></div>
+    <div id="estResults"></div>
+    <h2 class="sec">Your estimate</h2>
+    <div class="card" id="estBasket"></div>
+  </section>
+
+  <!-- MANAGE MENU -->
+  <section class="view" id="v-manage">
+    <h2 class="sec">Add item</h2>
+    <div class="card">
+      <div class="field"><span>Name</span><input id="nName" type="text" placeholder="e.g. Chicken Biryani"></div>
+      <div class="field"><span>Price (Rs)</span><input id="nPrice" type="number" min="0" inputmode="numeric"></div>
+      <div class="field"><span>Served at</span>
+        <select id="nMeals">
+          <option value="LD">Lunch and Dinner</option>
+          <option value="BS">Breakfast and Snacks</option>
+          <option value="B">Breakfast only</option>
+          <option value="S">Snacks only</option>
+          <option value="L">Lunch only</option>
+          <option value="D">Dinner only</option>
+        </select>
+      </div>
+      <button class="btn block" id="addItem">Add to menu</button>
+    </div>
+    <div class="search"><input id="mgQ" type="search" placeholder="Search to edit or delete" autocomplete="off"></div>
+    <div id="mgList"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="v-history">
+    <h2 class="sec" id="histHead"></h2>
+    <div id="histList"></div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="view" id="v-gallery">
+    <label class="upload">+ Add food photo<input type="file" id="fileIn" accept="image/*" capture="environment"></label>
+    <div class="grid" id="gridPh"></div>
+    <div class="empty" id="gEmpty">No photos yet.</div>
+  </section>
+
+  <!-- ACCOUNT -->
+  <section class="view" id="v-account">
+    <div class="card" id="accPanel"></div>
+    <div class="card"><div class="label">Storage</div><p style="font-size:13px;line-height:1.5">Everything is saved on this device and works offline. Creating an account keeps all existing records.</p></div>
+  </section>
+</main>
+
+<!-- Three-line sidebar -->
+<div class="scrim" id="scrim"></div>
+<aside id="side">
+  <h2>Months</h2>
+  <div id="monthList"></div>
+  <h2>Sections</h2>
+  <button class="nav" data-v="menu">Menu</button>
+  <button class="nav" data-v="estimate">Estimate</button>
+  <button class="nav" data-v="manage">Manage menu</button>
+  <button class="nav" data-v="history">History</button>
+  <button class="nav" data-v="gallery">Gallery</button>
+  <button class="nav" data-v="account">Account</button>
+</aside>
+
+<!-- Persistent token bar -->
+<div class="tokenbar" id="tokenbar">
+  <div class="top"><span id="tbMonth"></span><span id="tbUsed"></span></div>
+  <div class="big"><span id="tbLeft"></span><small>tokens left</small></div>
+  <div class="meter"><i id="tbMeter" style="width:0%"></i></div>
+</div>
+
+<!-- Price popup (single click) -->
+<div class="modal" id="priceModal">
+  <div class="sheet">
+    <h3 id="pName"></h3>
+    <div class="price" id="pPrice"></div>
+    <p>Double-click (or double-tap) the item to deduct this amount from your tokens.</p>
+    <button class="btn ghost block" id="pClose">Close</button>
+  </div>
+</div>
+
+<!-- Account modal -->
+<div class="modal" id="accModal">
+  <div class="sheet">
+    <h3>Create account</h3>
+    <div class="field"><span>Name</span><input id="aName" type="text"></div>
+    <div class="field"><span>Email</span><input id="aEmail" type="email"></div>
+    <div class="field"><span>Password (4+ characters)</span><input id="aPass" type="password"></div>
+    <button class="btn block" id="aSave">Create account</button>
+    <button class="btn ghost block" id="aClose" style="margin-top:8px">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= DATA ================= */
+const KEY = "mess-tokens-v2";
+const MEALS = ["Breakfast","Lunch","Snacks","Dinner"];
+const MONTHS = [
+  {key:"2026-12",name:"December 2026",short:"Dec 2026",limit:5000},
+  {key:"2027-01",name:"January 2027",short:"Jan 2027",limit:7000},
+  {key:"2027-02",name:"February 2027",short:"Feb 2027",limit:7000},
+  {key:"2027-03",name:"March 2027",short:"Mar 2027",limit:7000},
+  {key:"2027-04",name:"April 2027",short:"Apr 2027",limit:7000},
+  {key:"2027-05",name:"May 2027",short:"May 2027",limit:5000},
+];
+const MEAL_CODE = {LD:["Lunch","Dinner"],BS:["Breakfast","Snacks"],B:["Breakfast"],S:["Snacks"],L:["Lunch"],D:["Dinner"]};
+const MEAL_TIMES = {
+  weekday:{Breakfast:[420,540],Lunch:[720,840],Snacks:[1020,1080],Dinner:[1140,1260]},
+  weekend:{Breakfast:[450,555],Lunch:[750,855],Snacks:[1020,1080],Dinner:[1140,1260]}
+};
+const TIME_TEXT = {
+  weekday:{Breakfast:"7:00 to 9:00 AM",Lunch:"12:00 to 2:00 PM",Snacks:"5:00 to 6:00 PM",Dinner:"7:00 to 9:00 PM"},
+  weekend:{Breakfast:"7:30 to 9:15 AM",Lunch:"12:30 to 2:15 PM",Snacks:"5:00 to 6:00 PM",Dinner:"7:00 to 9:00 PM"}
+};
+
+// Seed menu. Lunch/dinner prices are read from the menu photo and should be checked.
+// Breakfast and snack prices were not on the photo, so they start at 0. Set them in Manage menu.
+const SEED = [
+  ["Egg Masala",70,"LD"],["Tandoori Chicken",125,"LD"],["Paneer Fried Rice",125,"LD"],["Mushroom Fried Rice",80,"LD"],
+  ["Paneer Manchurian",80,"LD"],["Veg Meals with Curd",90,"LD"],["Kadai Veg",70,"LD"],["Green Peas Masala",75,"LD"],
+  ["Gobi Masala",70,"LD"],["Chicken Fried Rice",70,"LD"],["Szechwan Chicken Noodles",105,"LD"],["Chicken Masala",110,"LD"],
+  ["Chicken Kholapuri",110,"LD"],["Chicken Chettinad",120,"LD"],["Plain Rice",120,"LD"],["Dhal Fry",25,"LD"],
+  ["Fish Pepper Masala",65,"LD"],["Chicken Manchurian",125,"LD"],["Chicken Tikka",135,"LD"],["Veg Noodles",105,"LD"],
+  ["Pepper Chicken",64,"LD"],["Baby Corn Manchurian",96,"LD"],["Paneer Noodles",77,"LD"],["Chilly Babycorn",77,"LD"],
+  ["Chilly Mushroom",64,"LD"],["Paneer Tikka",70,"LD"],["Paneer Tikka Masala",90,"LD"],["Butter Chicken Masala",90,"LD"],
+  ["Podighe Fry Egg Masala",102,"LD"],["Honey Chicken",70,"LD"],["Butter Chicken Roast",112,"LD"],["Honey Fish",117,"LD"],
+  ["Fish Butter Roast",129,"LD"],["Mushroom Masala",77,"LD"],["Garlic Chicken",112,"LD"],
+  ["Full Boiled Egg (2 Eggs)",70,"LD"],["Veg Fried Rice",25,"LD"],["Szechwan Veg Noodles",48,"LD"],["Gobi Manchurian",80,"LD"],
+  ["Chilly Gobi",85,"LD"],["Curd",75,"LD"],["Paneer Butter Masala",15,"LD"],["Mixed Veg Curry",60,"LD"],
+  ["Egg Fried Rice",70,"LD"],["Szechwan Chicken Fried Rice",75,"LD"],["Chicken 65",110,"LD"],["Chicken Saagwala",110,"LD"],
+  ["Chicken Tikka Masala",110,"LD"],["Chicken Do Piazha",120,"LD"],["Dragon Chicken / 555 Chicken",120,"LD"],
+  ["Baby Corn Masala",120,"LD"],["Fish Fry (2 Slice)",80,"LD"],["Chicken Noodles",135,"LD"],["Egg Noodles",101,"LD"],
+  ["Kadai Chicken",70,"LD"],["Paratha and Curry",96,"LD"],["Mushroom Noodles",41,"LD"],["Szechwan Veg Rice",77,"LD"],
+  ["Mushroom Manchurian",77,"LD"],["Chappathi",77,"LD"],["Andhara Chicken Masala",110,"LD"],["Kadai Paneer",64,"LD"],
+  ["Chappathi Butter",25,"LD"],["Special Salem Muttai Curry",107,"LD"],["Lemon Chicken",112,"LD"],["Paneer Butter Roast",90,"LD"],
+  ["Chilly Fish",129,"LD"],["Fish Pepper Roast",129,"LD"],["Paneer Saagwal",129,"LD"],["Baby Corn Fried Rice",105,"LD"],
+  ["Pineapple Juice",47,"LD"],["Grape Juice",47,"LD"],["Watermelon Juice",47,"LD"],["Papaya Juice",35,"LD"],
+  ["Pomegranate Juice",45,"LD"],["Lemon Juice",50,"LD"],["Apple Juice",27,"LD"],["Strawberry Juice",65,"LD"],
+  ["Chocolate Milkshake",70,"LD"],["Vanilla Milkshake",46,"LD"],["Lassi",40,"LD"],["Cold Coffee",40,"LD"],
+  ["Black Currant",56,"LD"],["Cold Boost",70,"LD"],["Cold Horlicks",56,"LD"],["Cut Fruits",46,"LD"],
+  ["Omelette",0,"BS"],["Chocos",0,"BS"],["Pav Bhaji",0,"S"],["Tea",0,"S"],["Coffee",0,"S"]
+];
+
+let db = load();
+function blank(){ return {account:null, months:{}, menu:null, photos:[]}; }
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d) return d; }catch(e){}
+  const d = blank(); d.menu = seedMenu(); return d;
+}
+function seedMenu(){ return SEED.map((r,i)=>({id:"m"+i,name:r[0],price:r[1],meals:MEAL_CODE[r[2]]})); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast("Storage is full. Delete some photos."); } }
+if(!db.menu) db.menu = seedMenu();
+
+/* ================= STATE ================= */
+let curMonth = MONTHS[0].key;
+(function(){ const n=new Date(); const k=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}`; if(MONTHS.some(m=>m.key===k)) curMonth=k; })();
+let mealMode = "auto";      // "auto" follows device time, otherwise a meal name
+let curMeal = currentMeal();
+let estimate = {};          // id -> qty
+let activeView = "menu";
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString("en-IN");
+const mInfo = k => MONTHS.find(m=>m.key===k);
+const mData = k => (db.months[k] ||= {entries:[]});
+const monthUsed = k => mData(k).entries.reduce((s,e)=>s+e.price,0);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+// Every word typed must appear somewhere in the item name, in any order
+function matches(name, q){
+  const words = norm(q).split(" ").filter(Boolean);
+  if(!words.length) return true;
+  const n = norm(name);
+  return words.every(w => n.includes(w));
+}
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),1700); }
+
+/* ================= MEAL BY TIME ================= */
+function isWeekend(d){ return d.getDay()===0 || d.getDay()===6; }
+function currentMeal(d = new Date()){
+  const t = isWeekend(d) ? MEAL_TIMES.weekend : MEAL_TIMES.weekday;
+  const m = d.getHours()*60 + d.getMinutes();
+  for(const meal of MEALS){ const [s,e]=t[meal]; if(m>=s && m<e) return meal; }
+  // Between meals: show the next one that starts later today, else breakfast
+  let best=null;
+  for(const meal of MEALS){ const s=t[meal][0]; if(s>m && (!best || s<best.s)) best={meal,s}; }
+  return best ? best.meal : "Breakfast";
+}
+function refreshMeal(){
+  if(mealMode==="auto") curMeal = currentMeal();
+}
+
+/* ================= RENDER ================= */
+function renderTop(){
+  const m = mInfo(curMonth), u = monthUsed(curMonth), left = m.limit-u;
+  $("monTag").textContent = m.short;
+  $("tbMonth").textContent = m.name;
+  $("tbUsed").textContent = fmt(u)+" used of "+fmt(m.limit);
+  $("tbLeft").textContent = "Rs "+fmt(left);
+  $("tbMeter").style.width = Math.min(100,(u/m.limit)*100)+"%";
+  $("tokenbar").classList.toggle("low", left < m.limit*0.15);
+
+  $("mealbar").innerHTML =
+    MEALS.map(x=>`<button class="${mealMode===x?"on":""}" data-meal="${x}">${x}</button>`).join("") +
+    `<button class="auto ${mealMode==="auto"?"on":""}" data-meal="auto">Auto</button>`;
+  const wk = isWeekend(new Date()) ? "weekend" : "weekday";
+  $("mealInfo").textContent = `${curMeal} · ${TIME_TEXT[wk][curMeal]}${mealMode==="auto"?" (synced to device time)":" (manual)"}`;
+}
+function renderSidebar(){
+  $("monthList").innerHTML = MONTHS.map(x=>`
+    <button class="nav ${x.key===curMonth?"on":""}" data-month="${x.key}">
+      <span>${x.name}</span><small>Rs ${fmt(x.limit-monthUsed(x.key))} left</small></button>`).join("");
+  document.querySelectorAll("aside [data-v]").forEach(b=>b.classList.toggle("on", b.dataset.v===activeView));
+}
+function itemsForMeal(meal){ return db.menu.filter(i=>i.meals.includes(meal)); }
+
+function renderMenu(){
+  const q = $("menuQ").value;
+  const list = itemsForMeal(curMeal).filter(i=>matches(i.name,q));
+  $("menuList").innerHTML = list.length ? list.map(i=>`
+    <button class="item" data-id="${i.id}">
+      <span>${esc(i.name)}</span><span class="p">Rs ${fmt(i.price)}</span>
+    </button>`).join("")
+    : `<div class="empty">No items match "${esc(q)}" for ${curMeal}.</div>`;
+}
+function renderEstimate(){
+  const q = $("estQ").value;
+  const list = db.menu.filter(i=>matches(i.name,q));
+  $("estResults").innerHTML = q.trim() ? (list.length ? list.slice(0,60).map(i=>`
+    <button class="item" data-add="${i.id}">
+      <span>${esc(i.name)}<small>${i.meals.join(", ")}</small></span>
+      <span class="p">Rs ${fmt(i.price)} +</span></button>`).join("")
+    : `<div class="empty">No items match "${esc(q)}".</div>`) : `<div class="empty">Type to search the menu, then tap an item to add it.</div>`;
+
+  const ids = Object.keys(estimate);
+  if(!ids.length){ $("estBasket").innerHTML = `<div class="empty" style="padding:10px 0">Nothing added yet.</div>`; return; }
+  let total = 0;
+  const rows = ids.map(id=>{
+    const it = db.menu.find(x=>x.id===id); if(!it) return "";
+    const sub = it.price*estimate[id]; total += sub;
+    return `<div class="line"><span>${esc(it.name)}</span>
+      <span style="display:flex;gap:6px;align-items:center">
+        <button class="btn qty" data-dec="${id}">-</button><b>${estimate[id]}</b><button class="btn qty" data-inc="${id}">+</button>
+        <span style="width:70px;text-align:right">Rs ${fmt(sub)}</span></span></div>`;
+  }).join("");
+  $("estBasket").innerHTML = rows +
+    `<div class="total"><span>Estimated total</span><span>Rs ${fmt(total)}</span></div>
+     <button class="btn ghost sm" id="estClear" style="margin-top:6px">Clear estimate</button>`;
+}
+function renderManage(){
+  const q = $("mgQ").value;
+  const list = db.menu.filter(i=>matches(i.name,q));
+  $("mgList").innerHTML = list.length ? list.map(i=>`
+    <div class="card" style="padding:10px 12px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+        <div style="font-size:14px"><b>${esc(i.name)}</b><div style="font-size:11px;color:var(--muted)">${i.meals.join(", ")}</div></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span style="font-size:12px;color:var(--muted)">Rs</span>
+        <input type="number" min="0" inputmode="numeric" value="${i.price}" data-price="${i.id}" style="flex:0 0 110px">
+        <button class="btn sm" data-save="${i.id}">Save price</button>
+        <button class="btn danger sm" data-del="${i.id}">Delete</button>
+      </div>
+    </div>`).join("")
+    : `<div class="empty">No items match "${esc(q)}".</div>`;
+}
+function renderHistory(){
+  const m = mInfo(curMonth), entries = mData(curMonth).entries;
+  $("histHead").textContent = `${m.name} · Rs ${fmt(monthUsed(curMonth))} spent`;
+  if(!entries.length){ $("histList").innerHTML = `<div class="empty">Nothing eaten in ${m.name} yet.</div>`; return; }
+  const days = {};
+  entries.forEach(e=>{ (days[e.date] ||= []).push(e); });
+  $("histList").innerHTML = Object.keys(days).sort().reverse().map(d=>{
+    const list = days[d].slice().sort((a,b)=>a.time.localeCompare(b.time));
+    const tot = list.reduce((s,e)=>s+e.price,0);
+    const label = new Date(d+"T00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"});
+    return `<div class="card day"><h3><span>${label}</span><span>Rs ${fmt(tot)}</span></h3>` +
+      list.map(e=>`<div class="line"><span>${esc(e.name)} <small>${e.meal} · ${e.time}</small></span><span>Rs ${fmt(e.price)}</span></div>`).join("") +
+      `</div>`;
+  }).join("");
+}
+function renderGallery(){
+  const ph = db.photos.slice().sort((a,b)=>b.addedAt-a.addedAt);
+  $("gEmpty").style.display = ph.length ? "none" : "block";
+  $("gridPh").innerHTML = ph.map(p=>`
+    <div class="ph" data-photo="${p.id}"><img src="${p.src}" alt="">
+      <div>${p.tags.length?esc(p.tags.join(", ")):"Tap to tag"}<br>${p.takenAt?"Taken "+new Date(p.takenAt).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""}</div></div>`).join("");
+}
+function renderAccount(){
+  $("accPanel").innerHTML = db.account
+    ? `<div class="label">Signed in</div><p style="font-size:16px;font-weight:600">${esc(db.account.name)}</p><p style="font-size:13px;color:var(--muted);margin:2px 0 12px">${esc(db.account.email)}</p><button class="btn ghost sm" id="signOut">Sign out (data stays on device)</button>`
+    : `<p style="font-size:14px;margin-bottom:12px">You are using the app as a guest. Create an account anytime and your records will be kept.</p><button class="btn block" id="openAcc">Create account</button>`;
+}
+function renderAll(){ refreshMeal(); renderTop(); renderSidebar(); renderMenu(); renderEstimate(); renderManage(); renderHistory(); renderGallery(); renderAccount(); }
+
+/* ================= VIEWS / SIDEBAR ================= */
+const TITLES = {menu:"Mess Menu",estimate:"Estimate",manage:"Manage Menu",history:"History",gallery:"Gallery",account:"Account"};
+function showView(v){
+  activeView = v;
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active", s.id==="v-"+v));
+  $("title").textContent = TITLES[v];
+  $("title").textContent = TITLES[v];
+  closeSide();
+  renderSidebar();
+  if(v==="history") renderHistory();
+  window.scrollTo(0,0);
+}
+function openSide(){ $("side").classList.add("open"); $("scrim").classList.add("show"); }
+function closeSide(){ $("side").classList.remove("open"); $("scrim").classList.remove("show"); }
+$("menuBtn").onclick = openSide;
+$("scrim").onclick = closeSide;
+$("title").id = "title";
+document.querySelector("header h1").id = "title";
+
+$("side").onclick = e=>{
+  const m = e.target.closest("[data-month]");
+  if(m){ curMonth = m.dataset.month; renderAll(); return; }
+  const v = e.target.closest("[data-v]");
+  if(v){ showView(v.dataset.v); }
+};
+
+/* ================= MEAL BAR ================= */
+$("mealbar").onclick = e=>{
+  const b = e.target.closest("[data-meal]"); if(!b) return;
+  const v = b.dataset.meal;
+  if(v==="auto"){ mealMode="auto"; } else { mealMode=v; curMeal=v; }
+  renderAll();
+};
+
+/* ================= MENU: single click = price, double click = deduct ================= */
+let pendingClick = null;
+$("menuList").onclick = e=>{
+  const b = e.target.closest("[data-id]"); if(!b) return;
+  const id = b.dataset.id;
+  if(pendingClick && pendingClick.id===id){
+    clearTimeout(pendingClick.t); pendingClick = null;
+    deduct(id);
+    return;
+  }
+  if(pendingClick) clearTimeout(pendingClick.t);
+  pendingClick = { id, t: setTimeout(()=>{ pendingClick=null; showPrice(id); }, 280) };
+};
+function showPrice(id){
+  const it = db.menu.find(x=>x.id===id); if(!it) return;
+  $("pName").textContent = it.name;
+  $("pPrice").textContent = "Rs "+fmt(it.price);
+  $("priceModal").classList.add("show");
+}
+$("pClose").onclick = ()=>$("priceModal").classList.remove("show");
+$("priceModal").onclick = e=>{ if(e.target.id==="priceModal") $("priceModal").classList.remove("show"); };
+
+function deduct(id){
+  const it = db.menu.find(x=>x.id===id); if(!it) return;
+  const m = mInfo(curMonth), left = m.limit - monthUsed(curMonth);
+  if(it.price > left){ toast("Not enough tokens left in "+m.short); return; }
+  const now = new Date();
+  mData(curMonth).entries.push({
+    id: Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    date: `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`,
+    time: now.toTimeString().slice(0,5),
+    meal: curMeal, name: it.name, price: it.price
+  });
+  save(); renderAll();
+  toast(`Deducted Rs ${fmt(it.price)} for ${it.name}`);
+}
+
+/* ================= SEARCH INPUTS ================= */
+$("menuQ").addEventListener("input", renderMenu);
+$("estQ").addEventListener("input", renderEstimate);
+$("mgQ").addEventListener("input", renderManage);
+
+/* ================= ESTIMATE ================= */
+$("estResults").onclick = e=>{
+  const b = e.target.closest("[data-add]"); if(!b) return;
+  estimate[b.dataset.add] = (estimate[b.dataset.add]||0)+1;
+  renderEstimate();
+};
+$("estBasket").onclick = e=>{
+  const inc = e.target.dataset.inc, dec = e.target.dataset.dec;
+  if(inc){ estimate[inc]++; }
+  if(dec){ estimate[dec]--; if(estimate[dec]<=0) delete estimate[dec]; }
+  if(e.target.id==="estClear"){ estimate = {}; }
+  renderEstimate();
+};
+
+/* ================= MANAGE MENU ================= */
+$("addItem").onclick = ()=>{
+  const name = $("nName").value.trim();
+  const price = parseFloat($("nPrice").value);
+  if(!name) return toast("Enter an item name");
+  if(isNaN(price) || price<0) return toast("Enter a valid price");
+  if(db.menu.some(i=>norm(i.name)===norm(name))) return toast("That item already exists");
+  db.menu.push({id:"x"+Date.now().toString(36), name, price, meals: MEAL_CODE[$("nMeals").value]});
+  save(); $("nName").value=""; $("nPrice").value="";
+  renderAll(); toast("Item added");
+};
+$("mgList").onclick = e=>{
+  const s = e.target.dataset.save, d = e.target.dataset.del;
+  if(s){
+    const v = parseFloat(document.querySelector(`[data-price="${s}"]`).value);
+    if(isNaN(v)||v<0) return toast("Enter a valid price");
+    const it = db.menu.find(x=>x.id===s); it.price = v;
+    save(); renderAll(); toast("Price updated");
+  }
+  if(d){
+    const it = db.menu.find(x=>x.id===d);
+    if(confirm(`Delete "${it.name}" from the menu? Past history is kept.`)){
+      db.menu = db.menu.filter(x=>x.id!==d); delete estimate[d];
+      save(); renderAll(); toast("Item deleted");
+    }
+  }
+};
+
+/* ================= GALLERY ================= */
+function compress(file){
+  return new Promise((res,rej)=>{
+    const r = new FileReader();
+    r.onerror = rej;
+    r.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const s = Math.min(1, 900/Math.max(img.width,img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        res(c.toDataURL("image/jpeg",0.8));
+      };
+      img.onerror = rej; img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+$("fileIn").onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const src = await compress(f);
+    db.photos.push({id:Date.now().toString(36), src, tags:[], takenAt: f.lastModified||null, addedAt: Date.now()});
+    save(); renderGallery(); toast("Photo saved");
+  }catch(err){ toast("Could not load photo"); }
+  e.target.value="";
+};
+$("gridPh").onclick = e=>{
+  const c = e.target.closest("[data-photo]"); if(!c) return;
+  const p = db.photos.find(x=>x.id===c.dataset.photo); if(!p) return;
+  const t = prompt("Menu items in this photo (comma separated):", p.tags.join(", "));
+  if(t===null) return;
+  p.tags = t.split(",").map(s=>s.trim()).filter(Boolean);
+  save(); renderGallery();
+};
+
+/* ================= ACCOUNT ================= */
+$("accPanel").onclick = e=>{
+  if(e.target.id==="openAcc") $("accModal").classList.add("show");
+  if(e.target.id==="signOut"){ db.account=null; save(); renderAll(); toast("Signed out. Data kept."); }
+};
+$("aClose").onclick = ()=>$("accModal").classList.remove("show");
+$("aSave").onclick = ()=>{
+  const name=$("aName").value.trim(), email=$("aEmail").value.trim(), pass=$("aPass").value;
+  if(!name) return toast("Enter your name");
+  if(!/^\S+@\S+\.\S+$/.test(email)) return toast("Enter a valid email");
+  if(pass.length<4) return toast("Password is too short");
+  db.account = {name, email, createdAt: Date.now()};
+  save(); $("accModal").classList.remove("show"); renderAll();
+  toast("Account created. All data kept.");
+};
+
+/* ================= INIT ================= */
+renderAll();
+showView("menu");
+setInterval(()=>{ const before=curMeal; refreshMeal(); if(before!==curMeal) renderAll(); }, 30000);
+</script>
+</body>
+</html>
